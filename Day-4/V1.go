@@ -4,33 +4,28 @@ package main
 
 import (
 	"fmt"
+	"slices"
 )
 
-func comp(x string, y string) (bool, string) {
-	s := x
-	if x == y {
-		return true, x
-	}
+func comp(x []byte, y []byte) bool {
 	if len(x) < len(y) {
 		println(x, y)
 		panic("Error")
 	}
 	for i := 0; i < len(y); i++ {
 		if x[i] == '?' && y[i] != '?' {
-			b := []byte(s)
-			b[i] = y[i]
-			s = string(b)
+			x[i] = y[i]
 			continue
 		}
 		if y[i] != '?' && x[i] != y[i] {
-			return false, s
+			return false
 		}
 	}
-	return true, s
+	return true
 }
 
 func main() {
-	var line string
+	var line []byte
 	ans := 0
 	for {
 		_, err := fmt.Scan(&line)
@@ -39,20 +34,17 @@ func main() {
 		}
 		l := len(line)
 		for i := 1; i <= l; i++ {
-			subst := line[:i]
+			subst := slices.Clone(line[:i])
 			j := i
 			flag := true
 			for ; i+j <= l; j += i {
-				var res bool
-				res, subst = comp(subst, line[j:i+j])
-				if !res {
+				if !comp(subst, line[j:i+j]) {
 					flag = false
 					break
 				}
 			}
 			if flag {
-				x, _ := comp(subst, line[j:len(line)])
-				if x {
+				if comp(subst, line[j:len(line)]) {
 					ans += i
 					break
 				}
