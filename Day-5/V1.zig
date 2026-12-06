@@ -41,6 +41,17 @@ fn replaceDigit(a: u32, b: u8, c: u8) u32 {
     return result;
 }
 
+fn comp(prev: u32, cur: Ops) u32 {
+    return switch (cur) {
+        .mult => |*m| prev * m.x,
+        .append => |*a| 10 * prev + a.x,
+        .div => |*d| prev / d.x,
+        .oct => toOctalDigits(prev),
+        .bksp => prev / 10,
+        .replace => |*r1| replaceDigit(prev, r1.x, r1.y),
+    };
+}
+
 pub fn main(init: std.process.Init) !void {
     const allocator = init.gpa;
     var stdin_buf: [1024]u8 = undefined;
@@ -95,38 +106,17 @@ pub fn main(init: std.process.Init) !void {
     try res_set.put(0, {});
     var it1 = ops_set.keyIterator();
     while (it1.next()) |k1| {
-        const res1: u32 = switch (k1.*) {
-            .mult => 0,
-            .append => |*a| a.x,
-            .div => 0,
-            .oct => 0,
-            .bksp => 0,
-            .replace => |*r| if (r.x == 0) r.y else 0,
-        };
+        const res1: u32 = comp(0, k1.*);
         try res_set.put(res1, {});
 
         var it2 = ops_set.keyIterator();
         while (it2.next()) |k2| {
-            const res2 = switch (k2.*) {
-                .mult => |*m| res1 * m.x,
-                .append => |*a| 10 * res1 + a.x,
-                .div => |*d| res1 / d.x,
-                .oct => toOctalDigits(res1),
-                .bksp => res1 / 10,
-                .replace => |*r1| replaceDigit(res1, r1.x, r1.y),
-            };
+            const res2 = comp(res1, k2.*);
             try res_set.put(res2, {});
 
             var it3 = ops_set.keyIterator();
             while (it3.next()) |k3| {
-                const res3 = switch (k3.*) {
-                    .mult => |*m| res2 * m.x,
-                    .append => |*a| 10 * res2 + a.x,
-                    .div => |*d| res2 / d.x,
-                    .oct => toOctalDigits(res2),
-                    .bksp => res2 / 10,
-                    .replace => |*r1| replaceDigit(res2, r1.x, r1.y),
-                };
+                const res3 = comp(res2, k3.*);
                 try res_set.put(res3, {});
             }
         }
